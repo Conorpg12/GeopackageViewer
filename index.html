@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GPKG Inspector</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,600;0,9..144,700;1,9..144,300&family=DM+Mono:wght@400;500&family=DM+Sans:wght@400;500&display=swap');
+
+:root {
+  --ink: #1c1917;
+  --ink2: #57534e;
+  --ink3: #a8a29e;
+  --paper: #faf7f2;
+  --paper2: #f3ede3;
+  --paper3: #ede5d8;
+  --rule: #ddd5c5;
+  --rule2: #c9bfad;
+  --spot: #c84b2f;
+  --spot-pale: #fdf0ed;
+  --teal: #1a6b72;
+  --teal-pale: #e4f2f3;
+  --teal-mid: #8fccd0;
+  --gold: #92702a;
+  --gold-pale: #fdf6e3;
+  --gold-mid: #d9c07a;
+  --r: 5px;
+}
+
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+html { height: 100%; }
+
+body {
+  background: var(--paper2);
+  color: var(--ink);
+  font-family: 'DM Sans', sans-serif;
+  height: 100vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+/* ── Top bar ── */
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 24px;
+  height: 52px;
+  background: var(--ink);
+  color: var(--paper);
+  flex-shrink: 0;
+  gap: 16px;
+}
+
+.topbar-brand {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.brand-title {
+  font-family: 'Fraunces', serif;
+  font-size: 20px;
+  font-weight: 700;
+  color: var(--paper);
+  letter-spacing: -0.5px;
+  line-height: 1;
+}
+
+.brand-title em {
+  font-style: italic;
+  font-weight: 300;
+  color: #c8b99a;
+}
+
+.brand-sep {
+  color: #4a453f;
+  font-size: 18px;
+}
+
+.topbar-file {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 1;
+  min-width: 0;
+  padding: 0 16px;
+  border-left: 1px solid #333;
+}
+
+.topbar-file-name {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: #c8b99a;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.topbar-file-size {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: #6b6560;
+  flex-shrink: 0;
+}
+
+.topbar-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-shrink: 0;
+}
+
+.top-btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 6px 14px;
+  background: transparent;
+  border: 1px solid #444;
+  border-radius: var(--r);
+  color: #999;
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.top-btn:hover { border-color: #888; color: var(--paper); }
+
+.top-btn.export {
+  background: #2d6a3f;
+  border-color: #2d6a3f;
+  color: #b8e6c4;
+}
+.top-btn.export:hover { background: #3a8a52; border-color: #3a8a52; color: #fff; }
+
+/* ── Upload screen ── */
+#upload-screen {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--paper);
+  background-image: repeating-linear-gradient(0deg, transparent, transparent 27px, rgba(180,165,140,0.08) 27px, rgba(180,165,140,0.08) 28px);
+}
+
+.upload-card {
+  text-align: center;
+  max-width: 460px;
+  padding: 0 24px;
+}
+
+.upload-glyph {
+  font-family: 'Fraunces', serif;
+  font-size: 120px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--paper3);
+  margin-bottom: 4px;
+  user-select: none;
+}
+
+.upload-title {
+  font-family: 'Fraunces', serif;
+  font-size: 32px;
+  font-weight: 700;
+  color: var(--ink);
+  margin-bottom: 10px;
+  letter-spacing: -0.5px;
+}
+
+.upload-title em { font-style: italic; font-weight: 300; color: var(--spot); }
+
+.upload-sub {
+  font-size: 14px;
+  color: var(--ink3);
+  margin-bottom: 32px;
+  line-height: 1.6;
+}
+
+.drop-zone {
+  border: 2px dashed var(--rule2);
+  border-radius: 10px;
+  padding: 40px 32px;
+  cursor: pointer;
+  transition: all 0.2s ease;
+  background: var(--paper2);
+  margin-bottom: 12px;
+}
+
+.drop-zone:hover, .drop-zone.drag-over {
+  border-color: var(--spot);
+  background: var(--spot-pale);
+}
+
+.drop-zone.drag-over { transform: scale(1.01); }
+
+.drop-cta {
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--ink);
+  margin-bottom: 6px;
+}
+
+.drop-or {
+  font-size: 12px;
+  color: var(--ink3);
+  margin-bottom: 16px;
+}
+
+.drop-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 10px 24px;
+  background: var(--ink);
+  color: var(--paper);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 13px;
+  font-weight: 500;
+  border: none;
+  border-radius: var(--r);
+  cursor: pointer;
+  transition: all 0.15s;
+}
+
+.drop-btn:hover { background: var(--spot); }
+
+#file-input { display: none; }
+
+#upload-status {
+  font-family: 'DM Mono', monospace;
+  font-size: 12px;
+  color: var(--ink3);
+  margin-top: 12px;
+  letter-spacing: 0.04em;
+}
+
+#upload-status.error { color: var(--spot); }
+
+.loading-dots::after { content: ''; animation: ld 1.2s steps(3,end) infinite; }
+@keyframes ld { 0%{content:''} 33%{content:'.'} 66%{content:'..'} 100%{content:'...'} }
+
+/* ── Main workspace (hidden until file loaded) ── */
+#workspace {
+  display: none;
+  flex: 1;
+  overflow: hidden;
+  flex-direction: row;
+}
+
+#workspace.active { display: flex; }
+
+/* ── Left panel — layer list ── */
+.panel-left {
+  width: 280px;
+  flex-shrink: 0;
+  background: var(--paper);
+  border-right: 1px solid var(--rule);
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.panel-left-head {
+  padding: 16px 16px 12px;
+  border-bottom: 1px solid var(--rule);
+  flex-shrink: 0;
+}
+
+.panel-left-heading {
+  font-family: 'Fraunces', serif;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--ink);
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.layer-count-badge {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--ink3);
+  border: 1px solid var(--rule);
+  padding: 1px 7px;
+  border-radius: 3px;
+  font-weight: 400;
+}
+
+.panel-left-hint {
+  font-size: 11px;
+  color: var(--ink3);
+  margin-top: 5px;
+  line-height: 1.4;
+}
+
+.layer-list {
+  flex: 1;
+  overflow-y: auto;
+  padding: 8px 8px;
+}
+
+.layer-item {
+  border-radius: var(--r);
+  padding: 11px 12px;
+  cursor: pointer;
+  transition: all 0.12s;
+  border: 1px solid transparent;
+  margin-bottom: 3px;
+  position: relative;
+}
+
+.layer-item:hover { background: var(--paper2); border-color: var(--rule); }
+
+.layer-item.active {
+  background: var(--ink);
+  border-color: var(--ink);
+}
+
+.layer-item.active .li-name { color: var(--paper); }
+.layer-item.active .li-meta { color: #7a746d; }
+.layer-item.active .li-badge { background: #333; color: #999; border-color: #444; }
+
+.layer-item.active.is-raster { background: var(--teal); border-color: var(--teal); }
+.layer-item.active.is-raster .li-meta { color: var(--teal-pale); opacity: 0.7; }
+.layer-item.active.is-raster .li-badge { background: rgba(255,255,255,0.15); color: rgba(255,255,255,0.8); border-color: rgba(255,255,255,0.2); }
+
+.layer-item.active.is-attr { background: var(--gold); border-color: var(--gold); }
+
+.li-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+
+.li-name {
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+  line-height: 1.3;
+  word-break: break-all;
+}
+
+.li-badge {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  padding: 2px 6px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  background: var(--paper2);
+  color: var(--ink3);
+  border: 1px solid var(--rule);
+}
+
+.li-badge.is-raster { background: var(--teal-pale); color: var(--teal); border-color: var(--teal-mid); }
+.li-badge.is-attr { background: var(--gold-pale); color: var(--gold); border-color: var(--gold-mid); }
+
+.li-meta {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--ink3);
+  display: flex;
+  gap: 10px;
+}
+
+/* ── Right panel — data view ── */
+.panel-right {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--paper);
+  min-width: 0;
+}
+
+/* Empty state */
+.data-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink3);
+  gap: 12px;
+  text-align: center;
+  padding: 40px;
+}
+
+.data-empty-glyph {
+  font-family: 'Fraunces', serif;
+  font-size: 64px;
+  font-weight: 700;
+  color: var(--paper3);
+  line-height: 1;
+}
+
+.data-empty-text {
+  font-size: 14px;
+  color: var(--ink3);
+  font-style: italic;
+}
+
+/* Layer detail header */
+.detail-head {
+  padding: 14px 20px;
+  border-bottom: 1px solid var(--rule);
+  flex-shrink: 0;
+  background: var(--paper);
+}
+
+.detail-top {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.detail-name {
+  font-family: 'Fraunces', serif;
+  font-size: 22px;
+  font-weight: 700;
+  color: var(--ink);
+  line-height: 1.1;
+  word-break: break-word;
+}
+
+.detail-type-badge {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  border-radius: 3px;
+  flex-shrink: 0;
+  background: var(--paper3);
+  color: var(--ink2);
+  border: 1px solid var(--rule2);
+  margin-top: 4px;
+}
+
+.detail-type-badge.is-raster { background: var(--teal-pale); color: var(--teal); border-color: var(--teal-mid); }
+.detail-type-badge.is-attr { background: var(--gold-pale); color: var(--gold); border-color: var(--gold-mid); }
+
+/* Stats row */
+.detail-stats {
+  display: flex;
+  gap: 0;
+  flex-wrap: wrap;
+  background: var(--paper2);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  overflow: hidden;
+  margin-bottom: 12px;
+}
+
+.ds {
+  flex: 1;
+  min-width: 80px;
+  padding: 7px 14px;
+  border-right: 1px solid var(--rule);
+}
+
+.ds:last-child { border-right: none; }
+
+.ds-k {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-bottom: 2px;
+}
+
+.ds-v {
+  font-family: 'DM Mono', monospace;
+  font-size: 13px;
+  font-weight: 500;
+  color: var(--ink);
+}
+
+/* Fields strip */
+.fields-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  align-items: center;
+}
+
+.fields-strip-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 9px;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  margin-right: 4px;
+  flex-shrink: 0;
+}
+
+.ftag {
+  font-family: 'DM Mono', monospace;
+  font-size: 11px;
+  color: var(--ink2);
+  background: var(--paper2);
+  border: 1px solid var(--rule);
+  border-radius: 3px;
+  padding: 2px 7px;
+}
+
+/* Table area */
+.table-area {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  border-top: 1px solid var(--rule);
+}
+
+.table-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 16px;
+  border-bottom: 1px solid var(--rule);
+  background: var(--paper2);
+  flex-shrink: 0;
+  flex-wrap: wrap;
+}
+
+.table-toolbar-label {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--ink3);
+  flex-shrink: 0;
+}
+
+.s-wrap { position: relative; flex: 1; min-width: 140px; max-width: 280px; }
+
+.s-icon {
+  position: absolute; left: 9px; top: 50%; transform: translateY(-50%);
+  width: 12px; height: 12px; stroke: var(--ink3); pointer-events: none;
+}
+
+.s-input {
+  width: 100%;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  padding: 6px 10px 6px 28px;
+  font-family: 'DM Sans', sans-serif;
+  font-size: 12px;
+  color: var(--ink);
+  outline: none;
+  transition: border-color 0.15s;
+}
+
+.s-input:focus { border-color: var(--ink2); }
+.s-input::placeholder { color: var(--ink3); }
+
+.pg-info {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--ink3);
+  white-space: nowrap;
+  margin-left: auto;
+}
+
+.pg-btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  padding: 5px 12px;
+  background: var(--paper);
+  border: 1px solid var(--rule);
+  border-radius: var(--r);
+  color: var(--ink2);
+  cursor: pointer;
+  transition: all 0.12s;
+  flex-shrink: 0;
+}
+
+.pg-btn:hover:not(:disabled) { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+.pg-btn:disabled { opacity: 0.3; cursor: default; }
+
+.export-btn {
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.06em;
+  padding: 5px 13px;
+  background: #2d6a3f;
+  border: 1px solid #2d6a3f;
+  border-radius: var(--r);
+  color: #b8e6c4;
+  cursor: pointer;
+  transition: all 0.12s;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-shrink: 0;
+}
+.export-btn:hover { background: #3a8a52; color: #fff; }
+
+/* Table */
+.t-scroll { flex: 1; overflow: auto; }
+
+table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+thead { position: sticky; top: 0; z-index: 2; }
+
+th {
+  background: var(--paper3);
+  color: var(--ink3);
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+  padding: 8px 14px;
+  text-align: left;
+  white-space: nowrap;
+  border-bottom: 1px solid var(--rule2);
+  border-right: 1px solid var(--rule);
+  cursor: pointer;
+  user-select: none;
+  transition: color 0.12s;
+}
+
+th:last-child { border-right: none; }
+th:hover { color: var(--ink); background: var(--paper2); }
+th.asc::after { content: ' ↑'; color: var(--spot); }
+th.desc::after { content: ' ↓'; color: var(--spot); }
+
+tbody tr { transition: background 0.08s; }
+tbody tr:nth-child(even) { background: rgba(237,229,216,0.3); }
+tbody tr:hover td { background: rgba(200,75,47,0.05); }
+
+td {
+  padding: 7px 14px;
+  border-bottom: 1px solid var(--rule);
+  border-right: 1px solid rgba(214,207,191,0.4);
+  color: var(--ink);
+  white-space: nowrap;
+  max-width: 220px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 12.5px;
+}
+
+td:last-child { border-right: none; }
+td.nul { color: var(--ink3); font-family: 'DM Mono', monospace; font-size: 11px; }
+
+.t-foot {
+  padding: 7px 16px;
+  border-top: 1px solid var(--rule);
+  font-family: 'DM Mono', monospace;
+  font-size: 10px;
+  color: var(--ink3);
+  background: var(--paper2);
+  flex-shrink: 0;
+}
+
+/* Raster/no-table panel */
+.no-table {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--ink3);
+  font-size: 13px;
+  font-style: italic;
+  padding: 40px;
+  text-align: center;
+}
+</style>
+</head>
+<body>
+
+<!-- Top bar (always visible) -->
+<div class="topbar" id="topbar">
+  <div class="topbar-brand">
+    <span class="brand-title">GPKG <em>Inspector</em></span>
+  </div>
+  <div class="topbar-file" id="topbar-file" style="display:none">
+    <span class="topbar-file-name" id="topbar-fname"></span>
+    <span class="topbar-file-size" id="topbar-fsize"></span>
+  </div>
+  <div class="topbar-actions">
+    <button class="top-btn export" id="export-all-btn" onclick="exportAllLayers()" style="display:none">
+      ↓ Export all (.xlsx)
+    </button>
+    <button class="top-btn" id="swap-btn" onclick="resetApp()" style="display:none">↺ New file</button>
+  </div>
+</div>
+
+<!-- Upload screen -->
+<div id="upload-screen">
+  <div class="upload-card">
+    <div class="upload-glyph">&#x2318;</div>
+    <div class="upload-title">GPKG <em>Inspector</em></div>
+    <div class="upload-sub">Drop a GeoPackage to explore its layers,<br>fields and attribute data.</div>
+    <div class="drop-zone" id="drop-zone" onclick="document.getElementById('file-input').click()">
+      <div class="drop-cta">Drop your .gpkg file here</div>
+      <div class="drop-or">— or —</div>
+      <button class="drop-btn" onclick="event.stopPropagation();document.getElementById('file-input').click()">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z"/></svg>
+        Browse files
+      </button>
+      <input type="file" id="file-input" accept=".gpkg,.gpkx,.sqlite,.db">
+    </div>
+    <div id="upload-status"></div>
+  </div>
+</div>
+
+<!-- Workspace -->
+<div id="workspace">
+
+  <!-- Left: layer list -->
+  <div class="panel-left">
+    <div class="panel-left-head">
+      <div class="panel-left-heading">
+        Layers
+        <span class="layer-count-badge" id="layer-count-badge">0</span>
+      </div>
+      <div class="panel-left-hint">Click a layer to explore its data</div>
+    </div>
+    <div class="layer-list" id="layer-list"></div>
+  </div>
+
+  <!-- Right: data detail -->
+  <div class="panel-right" id="panel-right">
+    <div class="data-empty" id="data-empty">
+      <div class="data-empty-glyph">↖</div>
+      <div class="data-empty-text">Select a layer to see its fields and data</div>
+    </div>
+
+    <!-- Detail view (hidden until layer selected) -->
+    <div id="detail-view" style="display:none; flex:1; overflow:hidden; display:none; flex-direction:column;">
+
+      <!-- Header -->
+      <div class="detail-head">
+        <div class="detail-top">
+          <div class="detail-name" id="detail-name"></div>
+          <span class="detail-type-badge" id="detail-badge"></span>
+        </div>
+        <div class="detail-stats" id="detail-stats"></div>
+        <div class="fields-strip" id="fields-strip"></div>
+      </div>
+
+      <!-- Table area -->
+      <div class="table-area" id="table-area">
+        <!-- injected by JS -->
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/sql-wasm.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script>
+// ─── State
+let SQL, currentDb = null, allLayers = [], activeLayer = null;
+let modalRows=[], modalCols=[], filteredRows=[];
+let page=0; const PAGE=200;
+let sortCol=null, sortDir=1;
+
+// ─── Init SQL
+async function initSQL(){
+  try{ SQL = await initSqlJs({locateFile:f=>`https://cdnjs.cloudflare.com/ajax/libs/sql.js/1.10.2/${f}`}); }
+  catch(e){ setStatus('Engine error: '+e.message,true); }
+}
+initSQL();
+
+// ─── Drop zone
+const dropZone = document.getElementById('drop-zone');
+const fileInput = document.getElementById('file-input');
+['dragenter','dragover'].forEach(e=>dropZone.addEventListener(e,ev=>{ev.preventDefault();dropZone.classList.add('drag-over');}));
+['dragleave','drop'].forEach(e=>dropZone.addEventListener(e,ev=>{ev.preventDefault();dropZone.classList.remove('drag-over');}));
+dropZone.addEventListener('drop',ev=>{const f=ev.dataTransfer.files[0];if(f)processFile(f);});
+fileInput.addEventListener('change',()=>{if(fileInput.files[0])processFile(fileInput.files[0]);});
+
+function setStatus(m,err=false){
+  const el=document.getElementById('upload-status');
+  el.textContent=m; el.className=err?'error':'';
+}
+
+function fmt(b){return b<1024?b+' B':b<1048576?(b/1024).toFixed(1)+' KB':(b/1048576).toFixed(2)+' MB';}
+
+// ─── Process file
+async function processFile(file){
+  if(!SQL){setStatus('Loading engine…',true);return;}
+  document.getElementById('upload-status').innerHTML='<span class="loading-dots">Reading</span>';
+  try{
+    if(currentDb)currentDb.close();
+    const buf = await file.arrayBuffer();
+    currentDb = new SQL.Database(new Uint8Array(buf));
+    const layers = extractLayers(currentDb);
+    showWorkspace(file, layers);
+  }catch(err){ setStatus('Error: '+err.message,true); }
+}
+
+function extractLayers(db){
+  const layers=[];
+  let hasContents=false;
+  try{db.exec("SELECT 1 FROM gpkg_contents LIMIT 1");hasContents=true;}catch(e){}
+
+  if(hasContents){
+    try{
+      const res=db.exec(`SELECT c.table_name,c.data_type,c.identifier,c.description,c.srs_id,g.geometry_type_name,g.column_name as geom_col FROM gpkg_contents c LEFT JOIN gpkg_geometry_columns g ON c.table_name=g.table_name ORDER BY c.table_name`);
+      if(res.length){
+        const cols=res[0].columns;
+        res[0].values.forEach(row=>{
+          const o={};cols.forEach((c,i)=>o[c]=row[i]);
+          let rc=null,cc=null,columns=[],colTypes=[];
+          try{rc=db.exec(`SELECT COUNT(*) FROM "${o.table_name}"`)[0]?.values[0]?.[0];}catch(e){}
+          try{
+            const inf=db.exec(`PRAGMA table_info("${o.table_name}")`);
+            if(inf[0]){cc=inf[0].values.length;columns=inf[0].values.map(r=>r[1]);colTypes=inf[0].values.map(r=>r[2]);}
+          }catch(e){}
+          layers.push({name:o.table_name,identifier:o.identifier,description:o.description,dataType:o.data_type,geometryType:o.geometry_type_name,geomCol:o.geom_col,srsId:o.srs_id,rowCount:rc,colCount:cc,columns,colTypes});
+        });
+      }
+    }catch(e){}
+  } else {
+    try{
+      const res=db.exec(`SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'gpkg_%' AND name NOT LIKE 'sqlite_%' AND name NOT LIKE 'rtree_%' ORDER BY name`);
+      if(res.length)res[0].values.forEach(([name])=>{
+        let rc=null,cc=null,columns=[],colTypes=[];
+        try{rc=db.exec(`SELECT COUNT(*) FROM "${name}"`)[0]?.values[0]?.[0];}catch(e){}
+        try{const inf=db.exec(`PRAGMA table_info("${name}")`);if(inf[0]){cc=inf[0].values.length;columns=inf[0].values.map(r=>r[1]);colTypes=inf[0].values.map(r=>r[2]);}}catch(e){}
+        layers.push({name,dataType:'unknown',rowCount:rc,colCount:cc,columns,colTypes});
+      });
+    }catch(e){}
+  }
+  return layers;
+}
+
+function getTypeInfo(layer){
+  const dt=(layer.dataType||'').toLowerCase();
+  if(dt==='tiles'||dt==='2d-gridded-coverage') return {label:'Raster',cls:'is-raster'};
+  if(dt==='attributes') return {label:'Attributes',cls:'is-attr'};
+  return {label:layer.geometryType||'Features',cls:''};
+}
+
+// ─── Show workspace
+function showWorkspace(file, layers){
+  allLayers=layers;
+  document.getElementById('upload-screen').style.display='none';
+  document.getElementById('workspace').classList.add('active');
+  document.getElementById('topbar-fname').textContent=file.name;
+  document.getElementById('topbar-fsize').textContent=fmt(file.size);
+  document.getElementById('topbar-file').style.display='flex';
+  document.getElementById('swap-btn').style.display='';
+  document.getElementById('export-all-btn').style.display='';
+  document.getElementById('layer-count-badge').textContent=layers.length;
+
+  // Render layer list
+  const list=document.getElementById('layer-list');
+  list.innerHTML='';
+  layers.forEach((layer,i)=>{
+    const {label,cls}=getTypeInfo(layer);
+    const item=document.createElement('div');
+    item.className=`layer-item ${cls}`;
+    item.style.animationDelay=i*40+'ms';
+    item.innerHTML=`
+      <div class="li-top">
+        <span class="li-name">${layer.name}</span>
+        <span class="li-badge ${cls}">${label}</span>
+      </div>
+      <div class="li-meta">
+        ${layer.rowCount!=null?`<span>${layer.rowCount.toLocaleString()} rows</span>`:''}
+        ${layer.colCount!=null?`<span>${layer.colCount} cols</span>`:''}
+      </div>`;
+    item.addEventListener('click',()=>selectLayer(layer, item));
+    list.appendChild(item);
+  });
+
+  // Auto-select first layer
+  if(layers.length) list.children[0].click();
+}
+
+// ─── Select layer
+function selectLayer(layer, itemEl){
+  activeLayer=layer;
+  // Highlight in list
+  document.querySelectorAll('.layer-item').forEach(el=>el.classList.remove('active'));
+  itemEl.classList.add('active');
+
+  const {label,cls}=getTypeInfo(layer);
+  const canView=layer.dataType!=='tiles'&&layer.dataType!=='2d-gridded-coverage';
+
+  // Show detail view
+  document.getElementById('data-empty').style.display='none';
+  const dv=document.getElementById('detail-view');
+  dv.style.display='flex';
+  dv.style.flexDirection='column';
+  dv.style.flex='1';
+  dv.style.overflow='hidden';
+
+  // Header
+  document.getElementById('detail-name').textContent=layer.name;
+  const badge=document.getElementById('detail-badge');
+  badge.textContent=label;
+  badge.className=`detail-type-badge ${cls}`;
+
+  // Stats
+  const stats=[];
+  if(layer.rowCount!=null) stats.push({k:'Rows',v:layer.rowCount.toLocaleString()});
+  if(layer.colCount!=null) stats.push({k:'Fields',v:layer.colCount});
+  if(layer.geometryType) stats.push({k:'Geometry',v:layer.geometryType});
+  if(layer.srsId!=null) stats.push({k:'SRS',v:layer.srsId});
+  if(layer.geomCol) stats.push({k:'Geom col',v:layer.geomCol});
+  document.getElementById('detail-stats').innerHTML=stats.map(s=>`<div class="ds"><div class="ds-k">${s.k}</div><div class="ds-v">${s.v}</div></div>`).join('');
+
+  // Fields
+  const fs=document.getElementById('fields-strip');
+  if(layer.columns&&layer.columns.length){
+    const displayCols=layer.columns.filter(c=>c!==layer.geomCol);
+    fs.innerHTML=`<span class="fields-strip-label">Fields</span>`+displayCols.map(f=>`<span class="ftag">${f}</span>`).join('');
+    fs.style.display='flex';
+  } else { fs.style.display='none'; }
+
+  // Table area
+  const ta=document.getElementById('table-area');
+  if(!canView){
+    ta.innerHTML=`<div class="no-table">Raster / tile layers don't have attribute data to display.</div>`;
+    return;
+  }
+
+  // Load table data
+  ta.innerHTML=`
+    <div class="table-toolbar">
+      <span class="table-toolbar-label">Data</span>
+      <div class="s-wrap">
+        <svg class="s-icon" viewBox="0 0 24 24" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input class="s-input" id="s-input" placeholder="Search…" oninput="onSearch()">
+      </div>
+      <span class="pg-info" id="pg-info"></span>
+      <button class="pg-btn" id="pg-prev" onclick="changePage(-1)">&#8592;</button>
+      <button class="pg-btn" id="pg-next" onclick="changePage(1)">&#8594;</button>
+      <button class="export-btn" onclick="exportCurrentLayer()">
+        <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+        Export .xlsx
+      </button>
+    </div>
+    <div class="t-scroll" id="t-scroll"></div>
+    <div class="t-foot" id="t-foot"></div>`;
+
+  loadTableData(layer.name, layer.geomCol);
+}
+
+function loadTableData(tableName, geomCol){
+  sortCol=null; sortDir=1; page=0;
+  try{
+    // Exclude raw geometry blob column from display
+    const infoRes=currentDb.exec(`PRAGMA table_info("${tableName}")`);
+    const allCols=infoRes[0]?.values.map(r=>r[1])||[];
+    const dispCols=geomCol ? allCols.filter(c=>c!==geomCol) : allCols;
+    const colSel=dispCols.map(c=>`"${c}"`).join(',') || '*';
+
+    const res=currentDb.exec(`SELECT ${colSel} FROM "${tableName}"`);
+    if(!res.length){modalCols=[];modalRows=[];}
+    else{
+      modalCols=res[0].columns;
+      modalRows=res[0].values.map(r=>r.map(v=>v===null||v===undefined?null:String(v)));
+    }
+  }catch(e){modalCols=[];modalRows=[];document.getElementById('t-foot').textContent='Error: '+e.message;}
+  filteredRows=[...modalRows];
+  drawTable();
+}
+
+function onSearch(){
+  const q=document.getElementById('s-input')?.value.toLowerCase()||'';
+  filteredRows=q?modalRows.filter(r=>r.some(c=>c&&c.toLowerCase().includes(q))):[...modalRows];
+  page=0;drawTable();
+}
+
+function changePage(d){
+  page=Math.max(0,Math.min(Math.ceil(filteredRows.length/PAGE)-1,page+d));
+  drawTable();
+}
+
+function sortBy(idx){
+  sortDir=sortCol===idx?sortDir*-1:1;sortCol=idx;
+  filteredRows.sort((a,b)=>{
+    const av=a[idx],bv=b[idx];
+    if(av===null&&bv===null)return 0;if(av===null)return 1;if(bv===null)return -1;
+    const an=parseFloat(av),bn=parseFloat(bv);
+    if(!isNaN(an)&&!isNaN(bn))return(an-bn)*sortDir;
+    return av.localeCompare(bv)*sortDir;
+  });
+  drawTable();
+}
+
+function drawTable(){
+  const pgInfo=document.getElementById('pg-info');
+  const pgPrev=document.getElementById('pg-prev');
+  const pgNext=document.getElementById('pg-next');
+  const tScroll=document.getElementById('t-scroll');
+  const tFoot=document.getElementById('t-foot');
+  if(!pgInfo)return;
+
+  const total=filteredRows.length,pages=Math.max(1,Math.ceil(total/PAGE));
+  const start=page*PAGE,rows=filteredRows.slice(start,start+PAGE);
+
+  pgInfo.textContent=`${total.toLocaleString()} rows — page ${page+1}/${pages}`;
+  pgPrev.disabled=page===0;
+  pgNext.disabled=page>=pages-1;
+
+  if(!modalCols.length){
+    tScroll.innerHTML='<div style="padding:48px;text-align:center;color:var(--ink3);font-style:italic;font-size:13px;">No data in this layer</div>';
+    tFoot.textContent='';return;
+  }
+
+  let h='<table><thead><tr>';
+  modalCols.forEach((c,i)=>{
+    const cls=sortCol===i?(sortDir===1?'asc':'desc'):'';
+    h+=`<th class="${cls}" onclick="sortBy(${i})">${c.replace(/</g,'&lt;')}</th>`;
+  });
+  h+='</tr></thead><tbody>';
+  rows.forEach(r=>{
+    h+='<tr>';
+    r.forEach(cell=>{
+      if(cell===null){h+=`<td class="nul">—</td>`;}
+      else{const e=cell.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');h+=`<td title="${e}">${e}</td>`;}
+    });
+    h+='</tr>';
+  });
+  h+='</tbody></table>';
+  tScroll.innerHTML=h;
+  tFoot.textContent=`Showing ${(start+1).toLocaleString()}–${Math.min(start+PAGE,total).toLocaleString()} of ${total.toLocaleString()} rows`;
+}
+
+// ─── Excel Export helpers
+function layerToSheetData(tableName, geomCol) {
+  const infoRes = currentDb.exec(`PRAGMA table_info("${tableName}")`);
+  const allCols = infoRes[0]?.values.map(r => r[1]) || [];
+  const dispCols = geomCol ? allCols.filter(c => c !== geomCol) : allCols;
+  const colSel = dispCols.map(c => `"${c}"`).join(',') || '*';
+  const res = currentDb.exec(`SELECT ${colSel} FROM "${tableName}"`);
+  if (!res.length) return { cols: dispCols, rows: [] };
+  const cols = res[0].columns;
+  const rows = res[0].values.map(r => r.map(v => v === null || v === undefined ? '' : v));
+  return { cols, rows };
+}
+
+function buildWorksheet(cols, rows) {
+  // SheetJS: array of arrays, first row = headers
+  const data = [cols, ...rows];
+  const ws = XLSX.utils.aoa_to_sheet(data);
+
+  // Style header row bold + light background
+  const range = XLSX.utils.decode_range(ws['!ref']);
+  for (let c = range.s.c; c <= range.e.c; c++) {
+    const cell = ws[XLSX.utils.encode_cell({ r: 0, c })];
+    if (cell) {
+      cell.s = {
+        font: { bold: true, color: { rgb: '1C1917' } },
+        fill: { fgColor: { rgb: 'EDE5D8' } },
+        alignment: { horizontal: 'left' }
+      };
+    }
+  }
+
+  // Auto column widths (max 40 chars)
+  ws['!cols'] = cols.map((col, ci) => {
+    const maxLen = Math.min(40, Math.max(
+      col.length,
+      ...rows.slice(0, 200).map(r => String(r[ci] ?? '').length)
+    ));
+    return { wch: maxLen + 2 };
+  });
+
+  // Freeze header row
+  ws['!freeze'] = { xSplit: 0, ySplit: 1 };
+
+  return ws;
+}
+
+// Export current layer only
+function exportCurrentLayer() {
+  if (!activeLayer || !currentDb) return;
+  const { cols, rows } = layerToSheetData(activeLayer.name, activeLayer.geomCol);
+  if (!cols.length) return;
+
+  const wb = XLSX.utils.book_new();
+  const ws = buildWorksheet(cols, rows);
+  // Sheet names max 31 chars, no special chars
+  const sheetName = activeLayer.name.replace(/[:\\\/\?\*\[\]]/g, '_').substring(0, 31);
+  XLSX.utils.book_append_sheet(wb, ws, sheetName);
+
+  const fname = activeLayer.name.replace(/[^a-zA-Z0-9_-]/g, '_') + '.xlsx';
+  XLSX.writeFile(wb, fname);
+}
+
+// Export ALL layers as separate sheets in one workbook
+function exportAllLayers() {
+  if (!currentDb || !allLayers.length) return;
+  const exportable = allLayers.filter(l => l.dataType !== 'tiles' && l.dataType !== '2d-gridded-coverage');
+  if (!exportable.length) return;
+
+  const btn = document.getElementById('export-all-btn');
+  const orig = btn.textContent;
+  btn.textContent = '…Exporting';
+  btn.style.pointerEvents = 'none';
+
+  // Defer to let UI update
+  setTimeout(() => {
+    try {
+      const wb = XLSX.utils.book_new();
+      exportable.forEach(layer => {
+        const { cols, rows } = layerToSheetData(layer.name, layer.geomCol);
+        if (!cols.length) return;
+        const ws = buildWorksheet(cols, rows);
+        const sheetName = layer.name.replace(/[:\\\/\?\*\[\]]/g, '_').substring(0, 31);
+        XLSX.utils.book_append_sheet(wb, ws, sheetName);
+      });
+
+      // Use the gpkg filename as the base
+      const base = document.getElementById('topbar-fname').textContent.replace(/\.gpk[gx]$/i, '').replace(/[^a-zA-Z0-9_-]/g, '_');
+      XLSX.writeFile(wb, (base || 'gpkg_export') + '.xlsx');
+    } finally {
+      btn.textContent = orig;
+      btn.style.pointerEvents = '';
+    }
+  }, 50);
+}
+
+// ─── Reset
+function resetApp(){
+  document.getElementById('upload-screen').style.display='flex';
+  document.getElementById('workspace').classList.remove('active');
+  document.getElementById('topbar-file').style.display='none';
+  document.getElementById('swap-btn').style.display='none';
+  document.getElementById('export-all-btn').style.display='none';
+  document.getElementById('data-empty').style.display='flex';
+  document.getElementById('detail-view').style.display='none';
+  document.getElementById('layer-list').innerHTML='';
+  document.getElementById('upload-status').textContent='';
+  fileInput.value='';
+  if(currentDb){currentDb.close();currentDb=null;}
+  allLayers=[];activeLayer=null;
+  modalRows=[];modalCols=[];filteredRows=[];
+}
+</script>
+</body>
+</html>
